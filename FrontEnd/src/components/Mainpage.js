@@ -1,4 +1,5 @@
-
+import { auth, googleProvider } from "../firebase";
+import { signInWithPopup } from "firebase/auth";
 import React, { useState } from "react";
 import "../App.css";
 import { FaGithub } from "react-icons/fa";
@@ -21,11 +22,25 @@ export default function Mainpage({ toast, signIn, user }) {
 
   const navigate = useNavigate();
 
-  const googleAuth = () => {
-    window.open(
-      `${process.env.REACT_APP_API_URL}/google`,
-      "_self"
-    );
+  const googleAuth = async () => {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const idToken = await result.user.getIdToken();
+
+      await axios.post(
+        `${process.env.REACT_APP_API_URL}/firebase-login`,
+        { idToken },
+        { withCredentials: true }
+      );
+
+      toast.success("Google login successful");
+      navigate("/Home");
+    } catch (error) {
+      console.error("Google Login Error:", error);
+      toast.error(
+        error.response?.data?.message || "Google login failed"
+      );
+    }
   };
 
   const githubAuth = () => {

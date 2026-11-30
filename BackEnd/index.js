@@ -14,6 +14,8 @@ const bcrypt = require("bcrypt");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
 const passport = require("passport");
+const firebaseAuth = require("./firebaseAdmin");
+
 const TodoRoutes = require("./Routes/TodoRoutes");
 const NoteRoutes = require("./Routes/NoteRoutes");
 const TaskRoutes = require("./Routes/TaskRoutes");
@@ -21,6 +23,7 @@ const TaskRoutes = require("./Routes/TaskRoutes");
 const PORT = process.env.PORT || 8080;
 
 const app = express();
+
 app.set("trust proxy", 1);
 
 app.use([
@@ -60,6 +63,7 @@ app.get("/", (req, res) => {
   res.json("hello");
 });
 
+// Register
 app.post("/register", async (req, res) => {
   try {
     const { userName, email, password } = req.body;
@@ -105,6 +109,7 @@ app.post("/register", async (req, res) => {
     });
   } catch (err) {
     console.error("Registration Error:", err);
+
     return res.status(500).json({
       success: false,
       message: "Unable to register. Please try again.",
@@ -112,21 +117,83 @@ app.post("/register", async (req, res) => {
   }
 });
 
-app.get(
-  "/google",
-  passport.authenticate("google", {
-    scope: ["profile", "email"],
-  })
-);
+// Firebase Google Authentication
+app.post("/firebase-login", async (req, res) => {
+  try {
+    const { idToken } = req.body;
 
-app.get(
-  "/google/callback",
-  passport.authenticate("google", {
-    failureRedirect: process.env.FRONTEND_DOMAIN,
-    successRedirect: `${process.env.FRONTEND_DOMAIN}/Home`,
-  })
-);
+    if (!idToken) {
+      return res.status(400).json({
+        success: false,
+        message: "Firebase token is required",
+      });
+    }
 
+    // Verify Firebase ID token
+    const decodedToken = await firebaseAuth.verifyIdToken(idToken);
+
+    const email = decodedToken.email?.trim().toLowerCase();
+
+    if (!email || !decodedToken.email_verified) {
+      return res.status(401).json({
+        success: false,
+        message: "Verified Google email is required",
+      });
+    }
+
+    // Find existing user using Firebase UID
+    let user = await authModel.findOne({
+      googleId: decodedToken.uid,
+    });
+
+    // Find existing account using email
+    if (!user) {
+      user = await authModel.findOne({ email });
+
+      if (user) {
+        user.googleId = decodedToken.uid;
+      } else {
+        user = new authModel({
+          userName: decodedToken.name || "Google User",
+          email,
+          googleId: decodedToken.uid,
+          picUrl: decodedToken.picture || null,
+        });
+      }
+    }
+
+    user.userName = decodedToken.name || user.userName;
+    user.picUrl = decodedToken.picture || user.picUrl;
+
+    await user.save();
+
+    // Create existing Passport session
+    req.logIn(user, (err) => {
+      if (err) {
+        console.error("Firebase session error:", err);
+
+        return res.status(500).json({
+          success: false,
+          message: "Unable to create login session",
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: "Google login successful",
+      });
+    });
+  } catch (error) {
+    console.error("Firebase Login Error:", error);
+
+    return res.status(401).json({
+      success: false,
+      message: error.message || "Firebase authentication failed",
+    });
+  }
+});
+
+// GitHub Authentication
 app.get(
   "/github",
   passport.authenticate("github", {
@@ -142,6 +209,7 @@ app.get(
   })
 );
 
+// Email and Password Login
 app.post("/login", (req, res, next) => {
   passport.authenticate("local", (err, user, info) => {
     if (err) {
@@ -168,6 +236,7 @@ app.post("/login", (req, res, next) => {
   })(req, res, next);
 });
 
+// Logout
 app.get("/logout", (req, res, next) => {
   req.logOut((err) => {
     if (err) {
@@ -189,6 +258,7 @@ app.get("/logout", (req, res, next) => {
   });
 });
 
+// Get Logged-in User
 app.get("/getUser", (req, res) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({
@@ -204,6 +274,7 @@ app.get("/getUser", (req, res) => {
   });
 });
 
+// Reset Password
 app.post("/resetPassword/:id/:token", async (req, res) => {
   try {
     const { id, token } = req.params;
@@ -250,6 +321,7 @@ app.post("/resetPassword/:id/:token", async (req, res) => {
   }
 });
 
+// Forgot Password
 app.post("/forgotpass", async (req, res) => {
   try {
     const { email } = req.body;
@@ -309,6 +381,7 @@ app.post("/forgotpass", async (req, res) => {
   }
 });
 
+// Authentication Middleware
 const authenticator = (req, res, next) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({
@@ -319,6 +392,7 @@ const authenticator = (req, res, next) => {
   next();
 };
 
+// Protected Routes
 app.use("/todo", authenticator, TodoRoutes);
 app.use("/note", authenticator, NoteRoutes);
 app.use("/task", authenticator, TaskRoutes);

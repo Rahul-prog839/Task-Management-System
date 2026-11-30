@@ -26,3 +26,4 @@ yarn-error.log*
 
 # Editor settings
 .vscode/
+BackEnd/firebase-service-account.json
