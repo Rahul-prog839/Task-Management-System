@@ -11,15 +11,18 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 ## Features
 
 ### 1. User Authentication
+
 - User registration and login.
 - Secure password hashing using bcrypt.
-- Google OAuth authentication.
+- Google Authentication using Firebase Authentication.
+- Firebase Admin SDK for backend token verification.
 - GitHub OAuth authentication.
 - Session-based authentication using Passport.js.
 - Forgot password and password reset functionality.
 - Protected application routes.
 
 ### 2. Dashboard
+
 - Personalized dashboard with quick access to Notes, Todos, and Tasks.
 - Overview of task progress and productivity.
 - Task completion and pending task statistics.
@@ -29,6 +32,7 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 - Productivity insights.
 
 ### 3. Task Management
+
 - Create and delete tasks.
 - Assign priorities to tasks.
 - Set deadlines and specific times.
@@ -38,12 +42,14 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 - Search and manage tasks.
 
 ### 4. Task Calendar
+
 - Interactive calendar for viewing scheduled tasks.
 - Identify dates containing scheduled tasks.
 - Select a date to view its associated tasks.
 - View daily task schedules and deadlines.
 
 ### 5. Notifications and Reminders
+
 - Browser notification support.
 - Notifications for upcoming task deadlines.
 - Configurable reminder intervals.
@@ -52,6 +58,7 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 *Note: Browser notifications require user permission. Reminder checks operate while the application is running.*
 
 ### 6. To-Do List
+
 - Create and manage daily reminders.
 - Mark reminders as completed.
 - Delete unwanted reminders.
@@ -59,6 +66,7 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 - Track completed and pending reminders.
 
 ### 7. Notes Management
+
 - Create personal notes with titles.
 - Add and edit note content.
 - Save note changes to the database.
@@ -67,6 +75,7 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 - View note creation date and time.
 
 ### 8. User Interface and Themes
+
 - Modern and responsive user interface.
 - Redesigned dashboard and navigation.
 - Light mode and dark mode.
@@ -79,12 +88,14 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 ## Technologies Used
 
 ### Frontend
+
 - React.js
 - JavaScript
 - HTML5
 - CSS3
 - Axios
 - React Router
+- Firebase Authentication
 - Material UI
 - Recharts
 - React Icons
@@ -92,28 +103,35 @@ Users can create tasks with priorities and deadlines, maintain to-do lists, save
 - AOS (Animate On Scroll)
 
 ### Backend
+
 - Node.js
 - Express.js
 - Passport.js
 - Passport Local Strategy
-- Passport Google OAuth 2.0
 - Passport GitHub OAuth
+- Firebase Admin SDK
 - bcrypt
 - Express Session
 - Nodemailer
 - JSON Web Token (JWT)
 
 ### Database
+
 - MongoDB
 - Mongoose
 - MongoDB Atlas
 
 ### Development Tools
+
 - Visual Studio Code
 - Git
 - GitHub
 - npm
 - Postman
+
+### Deployment
+
+- Render
 
 ---
 
@@ -125,9 +143,11 @@ Task-Management-System/
 ├── BackEnd/
 │   ├── Models/
 │   ├── Routes/
-│   ├── passport.js
+│   ├── firebaseAdmin.js
 │   ├── index.js
+│   ├── passport.js
 │   ├── package.json
+│   ├── package-lock.json
 │   └── .env
 │
 ├── FrontEnd/
@@ -136,10 +156,12 @@ Task-Management-System/
 │   │   ├── components/
 │   │   │   ├── styles/
 │   │   │   └── ...
+│   │   ├── firebase.js
 │   │   ├── App.js
 │   │   ├── App.css
 │   │   └── index.js
 │   ├── package.json
+│   ├── package-lock.json
 │   └── .env
 │
 ├── assets/
@@ -155,6 +177,8 @@ Task-Management-System/
 └── .gitignore
 ```
 
+*Note: The Firebase service account JSON file is stored locally in the backend directory and is excluded from GitHub for security.*
+
 *The structure provides a simplified overview of the project.*
 
 ---
@@ -167,11 +191,12 @@ Follow these instructions to run the project locally.
 
 Make sure you have installed:
 
-- [Node.js](https://nodejs.org/) (v16 or higher)
+- [Node.js](https://nodejs.org/) (v22.x recommended)
 - npm
 - [MongoDB Atlas](https://www.mongodb.com/atlas) account or a local MongoDB instance
 - [Git](https://git-scm.com/)
 - [Visual Studio Code](https://code.visualstudio.com/)
+- A Firebase project
 
 Check the installed versions:
 
@@ -192,7 +217,60 @@ Navigate to the project directory:
 cd Task-Management-System
 ```
 
-### 2. Backend Setup
+### 2. Firebase Configuration
+
+Firebase Authentication is used for Google sign-in.
+
+1. Open the [Firebase Console](https://console.firebase.google.com/).
+2. Create a Firebase project.
+3. Register a Web application.
+4. Open Authentication under Build.
+5. Enable the Google sign-in provider.
+6. Configure the authorized domains for local and deployed applications.
+
+#### Frontend Firebase Setup
+
+The Firebase configuration is maintained in:
+
+```text
+FrontEnd/src/firebase.js
+```
+
+Install Firebase in the frontend:
+
+```bash
+cd FrontEnd
+npm install firebase
+```
+
+Configure the Firebase Web SDK using the configuration generated for your registered Firebase Web application.
+
+#### Backend Firebase Setup
+
+The Firebase Admin SDK verifies the ID tokens received from the frontend.
+
+Install the Firebase Admin SDK:
+
+```bash
+cd BackEnd
+npm install firebase-admin
+```
+
+Generate a private key from:
+
+Firebase Console → Project Settings → Service Accounts → Firebase Admin SDK → Generate New Private Key.
+
+Store the downloaded service account JSON file locally inside the `BackEnd` directory as:
+
+```text
+firebase-service-account.json
+```
+
+The backend initializes Firebase Admin using this credential.
+
+**Important:** Never commit the service account JSON file to GitHub. It must remain excluded through `.gitignore`.
+
+### 3. Backend Setup
 
 Navigate to the backend directory:
 
@@ -211,15 +289,16 @@ JWT_SECRET_KEY=your_jwt_secret
 
 FRONTEND_DOMAIN=http://localhost:3000
 
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-
 GITHUB_CLIENT_ID=your_github_client_id
 GITHUB_CLIENT_SECRET=your_github_client_secret
 
 EMAIL_USER=your_email@gmail.com
 EMAIL_PASS=your_gmail_app_password
+
+NODE_ENV=development
 ```
+
+The Firebase service account is loaded from the local JSON file during development.
 
 Replace the placeholder values with your actual configuration.
 
@@ -235,7 +314,7 @@ Backend URL:
 http://localhost:8080
 ```
 
-### 3. Frontend Setup
+### 4. Frontend Setup
 
 Open another terminal and navigate to the frontend directory:
 
@@ -266,31 +345,50 @@ The application should now be accessible through your browser.
 
 ---
 
-## OAuth Configuration
+## Authentication Configuration
 
-To enable Google and GitHub authentication, create OAuth applications with the respective providers.
+### Google Authentication using Firebase
 
-### Google OAuth
+Google sign-in is implemented using Firebase Authentication.
 
-Create OAuth credentials through the [Google Cloud Console](https://console.cloud.google.com/).
+Authentication flow:
 
-Configure the development callback URL:
+1. The user selects the Google sign-in option in the React application.
+2. Firebase Authentication handles Google account sign-in.
+3. The frontend obtains a Firebase ID token.
+4. The token is sent to the Express backend through the `/firebase-login` endpoint.
+5. Firebase Admin SDK verifies the ID token.
+6. The backend finds or creates the corresponding user in MongoDB.
+7. Passport.js establishes the application session.
+8. The authenticated user can access protected application routes.
 
-```text
-http://localhost:8080/google/callback
-```
+Firebase configuration:
+
+- Google provider enabled in Firebase Authentication.
+- Local and deployed frontend domains added to authorized domains.
+- Firebase Admin SDK configured in the backend.
 
 ### GitHub OAuth
 
 Create an OAuth application through [GitHub Developer Settings](https://github.com/settings/developers).
 
-Configure the callback URL:
+Configure the development callback URL:
 
 ```text
 http://localhost:8080/github/callback
 ```
 
-Add the corresponding client IDs and client secrets to the backend `.env` file.
+Add the corresponding GitHub client ID and client secret to the backend `.env` file.
+
+### Email and Password Authentication
+
+The application also supports traditional email and password authentication.
+
+- User registration through the Express backend.
+- Password hashing using bcrypt.
+- Login authentication using Passport Local Strategy.
+- Session-based access to protected routes.
+- Forgot password and password reset functionality.
 
 ---
 
@@ -306,6 +404,27 @@ MongoDB is used to store application data, including:
 - Personal notes.
 
 Mongoose is used for database connectivity and schema management.
+
+---
+
+## Deployment
+
+The application is deployed using Render.
+
+- Frontend: Render Static Site.
+- Backend: Render Web Service.
+- Database: MongoDB Atlas.
+- Authentication: Firebase Authentication.
+
+For production deployment:
+
+- Configure the frontend API URL to point to the deployed backend.
+- Configure the backend `FRONTEND_DOMAIN` with the deployed frontend URL.
+- Add the deployed frontend domain to Firebase Authentication authorized domains.
+- Configure `FIREBASE_SERVICE_ACCOUNT` as a backend environment variable in Render.
+- Configure the remaining backend environment variables in Render.
+
+The Firebase service account credentials must be supplied securely through the deployment environment and must never be committed to GitHub.
 
 ---
 
@@ -357,10 +476,13 @@ The following screenshots showcase the user interface and key features of the Ta
 ## Security
 
 - Passwords are hashed before storage.
-- Sensitive credentials are maintained through environment variables.
+- Firebase ID tokens are verified on the backend.
+- Sensitive credentials are maintained through environment variables or secure credential files.
 - Authentication middleware protects private application routes.
+- Session-based authentication manages authenticated users.
 - OAuth credentials and database connection strings should never be committed to GitHub.
-- Environment files should be excluded from version control.
+- Firebase service account private keys must never be committed to version control.
+- Environment files and private credential files should be excluded from Git.
 
 ---
 
