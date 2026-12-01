@@ -15,16 +15,44 @@ const session = require("express-session");
 const MongoStore = require("connect-mongo");
 const passport = require("passport");
 const firebaseAuth = require("./firebaseAdmin");
+const rateLimit = require("express-rate-limit");
+
+const {
+  createAndSendOTP,
+  verifyOTP,
+  resendOTP,
+} = require("./Services/loginOTPService");
 
 const TodoRoutes = require("./Routes/TodoRoutes");
 const NoteRoutes = require("./Routes/NoteRoutes");
 const TaskRoutes = require("./Routes/TaskRoutes");
 
 const PORT = process.env.PORT || 8080;
-
 const app = express();
 
 app.set("trust proxy", 1);
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many login attempts. Please try again later.",
+  },
+});
+
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many OTP requests. Please try again later.",
+  },
+});
 
 app.use([
   cors({
@@ -63,7 +91,6 @@ app.get("/", (req, res) => {
   res.json("hello");
 });
 
-// Register
 app.post("/register", async (req, res) => {
   try {
     const { userName, email, password } = req.body;
@@ -117,8 +144,7 @@ app.post("/register", async (req, res) => {
   }
 });
 
-// Firebase Google Authentication
-app.post("/firebase-login", async (req, res) => {
+app.post("/firebase-login", loginLimiter, async (req, res) => {
   try {
     const { idToken } = req.body;
 
@@ -129,7 +155,6 @@ app.post("/firebase-login", async (req, res) => {
       });
     }
 
-    // Verify Firebase ID token
     const decodedToken = await firebaseAuth.verifyIdToken(idToken);
 
     const email = decodedToken.email?.trim().toLowerCase();
@@ -141,12 +166,10 @@ app.post("/firebase-login", async (req, res) => {
       });
     }
 
-    // Find existing user using Firebase UID
     let user = await authModel.findOne({
       googleId: decodedToken.uid,
     });
 
-    // Find existing account using email
     if (!user) {
       user = await authModel.findOne({ email });
 
@@ -167,76 +190,193 @@ app.post("/firebase-login", async (req, res) => {
 
     await user.save();
 
-    // Create existing Passport session
-    req.logIn(user, (err) => {
-      if (err) {
-        console.error("Firebase session error:", err);
+    const otpResult = await createAndSendOTP(user, "google");
 
-        return res.status(500).json({
-          success: false,
-          message: "Unable to create login session",
-        });
-      }
-
-      return res.json({
-        success: true,
-        message: "Google login successful",
-      });
+    return res.json({
+      success: true,
+      message: "Google account verified. OTP sent to your email.",
+      challengeId: otpResult.challengeId,
+      expiresIn: otpResult.expiresIn,
+      resendAfter: otpResult.resendAfter,
     });
   } catch (error) {
     console.error("Firebase Login Error:", error);
 
     return res.status(401).json({
       success: false,
-      message: error.message || "Firebase authentication failed",
+      message: error.message || "Google authentication failed",
     });
   }
 });
 
-// GitHub Authentication
 app.get(
   "/github",
+  loginLimiter,
   passport.authenticate("github", {
     scope: ["user:email"],
   })
 );
 
-app.get(
-  "/github/callback",
-  passport.authenticate("github", {
-    failureRedirect: process.env.FRONTEND_DOMAIN,
-    successRedirect: `${process.env.FRONTEND_DOMAIN}/Home`,
-  })
-);
+app.get("/github/callback", (req, res, next) => {
+  passport.authenticate("github", async (err, user, info) => {
+    try {
+      if (err || !user) {
+        console.error("GitHub Authentication Error:", err || info);
 
-// Email and Password Login
-app.post("/login", (req, res, next) => {
-  passport.authenticate("local", (err, user, info) => {
-    if (err) {
-      return next(err);
+        const failureUrl = new URL("/", process.env.FRONTEND_DOMAIN);
+        failureUrl.searchParams.set(
+          "authError",
+          "GitHub authentication failed"
+        );
+
+        return res.redirect(failureUrl.toString());
+      }
+
+      const otpResult = await createAndSendOTP(user, "github");
+
+      const verifyUrl = new URL(
+        "/VerifyOTP",
+        process.env.FRONTEND_DOMAIN
+      );
+
+      verifyUrl.searchParams.set(
+        "challengeId",
+        otpResult.challengeId
+      );
+
+      verifyUrl.searchParams.set("provider", "github");
+
+      return res.redirect(verifyUrl.toString());
+    } catch (error) {
+      console.error("GitHub OTP Error:", error);
+
+      const failureUrl = new URL("/", process.env.FRONTEND_DOMAIN);
+      failureUrl.searchParams.set(
+        "authError",
+        "Unable to send verification OTP"
+      );
+
+      return res.redirect(failureUrl.toString());
+    }
+  })(req, res, next);
+});
+
+app.post("/login", loginLimiter, (req, res, next) => {
+  passport.authenticate("local", async (err, user, info) => {
+    try {
+      if (err) {
+        return next(err);
+      }
+
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          message: info?.message || "Invalid email or password",
+        });
+      }
+
+      const otpResult = await createAndSendOTP(user, "local");
+
+      return res.json({
+        success: true,
+        message: "Password verified. OTP sent to your email.",
+        challengeId: otpResult.challengeId,
+        expiresIn: otpResult.expiresIn,
+        resendAfter: otpResult.resendAfter,
+      });
+    } catch (error) {
+      console.error("Login OTP Error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: error.message || "Unable to send OTP",
+      });
+    }
+  })(req, res, next);
+});
+
+app.post("/verify-otp", otpLimiter, async (req, res) => {
+  try {
+    const { challengeId, otp } = req.body;
+
+    if (!challengeId || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: "Challenge ID and OTP are required",
+      });
     }
 
+    const result = await verifyOTP(
+      challengeId,
+      String(otp)
+    );
+
+    if (!result.success) {
+      return res.status(401).json(result);
+    }
+
+    const user = await authModel.findById(result.userId);
+
     if (!user) {
-      return res.status(401).json({
+      return res.status(404).json({
         success: false,
-        message: info?.message || "Invalid email or password",
+        message: "User not found",
       });
     }
 
     req.logIn(user, (err) => {
       if (err) {
-        return next(err);
+        console.error("Session Creation Error:", err);
+
+        return res.status(500).json({
+          success: false,
+          message: "Unable to establish login session",
+        });
       }
 
       return res.json({
         success: true,
-        message: "Successfully logged in",
+        message: "Two-factor authentication successful",
       });
     });
-  })(req, res, next);
+  } catch (error) {
+    console.error("OTP Verification Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to verify OTP. Please try again.",
+    });
+  }
 });
 
-// Logout
+app.post("/resend-otp", otpLimiter, async (req, res) => {
+  try {
+    const { challengeId } = req.body;
+
+    if (!challengeId) {
+      return res.status(400).json({
+        success: false,
+        message: "Challenge ID is required",
+      });
+    }
+
+    const result = await resendOTP(challengeId);
+
+    if (!result.success) {
+      return res.status(400).json(result);
+    }
+
+    return res.json(result);
+  } catch (error) {
+    console.error("Resend OTP Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to resend OTP. Please try again.",
+    });
+  }
+});
+
 app.get("/logout", (req, res, next) => {
   req.logOut((err) => {
     if (err) {
@@ -258,7 +398,6 @@ app.get("/logout", (req, res, next) => {
   });
 });
 
-// Get Logged-in User
 app.get("/getUser", (req, res) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({
@@ -274,7 +413,6 @@ app.get("/getUser", (req, res) => {
   });
 });
 
-// Reset Password
 app.post("/resetPassword/:id/:token", async (req, res) => {
   try {
     const { id, token } = req.params;
@@ -286,7 +424,10 @@ app.post("/resetPassword/:id/:token", async (req, res) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET_KEY
+    );
 
     if (decoded.id !== id) {
       return res.status(401).json({
@@ -321,7 +462,6 @@ app.post("/resetPassword/:id/:token", async (req, res) => {
   }
 });
 
-// Forgot Password
 app.post("/forgotpass", async (req, res) => {
   try {
     const { email } = req.body;
@@ -381,7 +521,6 @@ app.post("/forgotpass", async (req, res) => {
   }
 });
 
-// Authentication Middleware
 const authenticator = (req, res, next) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({
@@ -392,7 +531,6 @@ const authenticator = (req, res, next) => {
   next();
 };
 
-// Protected Routes
 app.use("/todo", authenticator, TodoRoutes);
 app.use("/note", authenticator, NoteRoutes);
 app.use("/task", authenticator, TaskRoutes);

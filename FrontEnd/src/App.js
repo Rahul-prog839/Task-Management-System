@@ -1,3 +1,5 @@
+
+import VerifyOTP from "./components/VerifyOTP";
 import Toggler from "./components/Toggler";
 import Task from "./components/Task";
 import Home from "./components/Home";
@@ -30,13 +32,25 @@ function App() {
         pauseOnHover
         theme="light"
       />
+
       <Routes>
-        <Route path="/" element={<Toggler toast={toast} />}></Route>
-        <Route path="/ForgotPass" element={<ForgotPass toast={toast} />} />
+        <Route path="/" element={<Toggler toast={toast} />} />
+
+        <Route
+          path="/ForgotPass"
+          element={<ForgotPass toast={toast} />}
+        />
+
+        <Route
+          path="/VerifyOTP"
+          element={<VerifyOTP toast={toast} />}
+        />
+
         <Route
           path="/ResetPass/:id/:token"
           element={<ResetPass toast={toast} />}
         />
+
         <Route path="/Home" element={<Home tasks={tasks} />}>
           <Route
             index
@@ -51,17 +65,32 @@ function App() {
               />
             }
           />
+
           <Route
             path="/Home/todos"
             element={<Todo toast={toast} todo={todo} setTodo={setTodo} />}
           />
+
           <Route
             path="/Home/notes"
-            element={<Notes notes={notes} setNotes={setNotes} toast={toast} />}
+            element={
+              <Notes
+                notes={notes}
+                setNotes={setNotes}
+                toast={toast}
+              />
+            }
           />
+
           <Route
             path="/Home/task"
-            element={<Task toast={toast} tasks={tasks} setTasks={setTasks} />}
+            element={
+              <Task
+                toast={toast}
+                tasks={tasks}
+                setTasks={setTasks}
+              />
+            }
           />
         </Route>
       </Routes>

@@ -4,12 +4,17 @@ import BeatLoader from "react-spinners/BeatLoader";
 import "./styles/Home.css";
 import Navbar from "./Navbar";
 import Profile from "./Profile";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Aos from "aos";
 import "aos/dist/aos.css";
 
 const Home = ({ tasks }) => {
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
+
+  const isDashboard =
+    location.pathname === "/Home" ||
+    location.pathname === "/Home/";
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -47,7 +52,7 @@ const Home = ({ tasks }) => {
 
           <Outlet />
 
-          <Profile tasks={tasks} />
+          {isDashboard && <Profile tasks={tasks} />}
         </div>
       )}
     </>

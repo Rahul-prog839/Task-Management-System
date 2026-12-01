@@ -1,3 +1,4 @@
+
 import { auth, googleProvider } from "../firebase";
 import { signInWithPopup } from "firebase/auth";
 import React, { useState } from "react";
@@ -7,138 +8,160 @@ import { FcGoogle } from "react-icons/fc";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-export default function Mainpage({ toast, signIn, user }) {
-  const [loading, setLoading] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
+export default function Mainpage({ toast, signIn }) {
   const [users, setUsers] = useState({
     userName: "",
     email: "",
     password: "",
   });
+
   const [userLogin, setUserLogin] = useState({
     email: "",
     password: "",
   });
 
+  const [loading, setLoading] = useState(false);
+
   const navigate = useNavigate();
+  const API_URL = process.env.REACT_APP_API_URL;
 
   const googleAuth = async () => {
     try {
+      setLoading(true);
+
       const result = await signInWithPopup(auth, googleProvider);
       const idToken = await result.user.getIdToken();
 
-      await axios.post(
-        `${process.env.REACT_APP_API_URL}/firebase-login`,
+      const response = await axios.post(
+        `${API_URL}/firebase-login`,
         { idToken },
         { withCredentials: true }
       );
 
-      toast.success("Google login successful");
-      navigate("/Home");
+      if (response.data.success) {
+        toast.success("Google account verified. OTP sent.");
+
+        navigate("/VerifyOTP", {
+          state: {
+            challengeId: response.data.challengeId,
+            provider: "google",
+          },
+        });
+      }
     } catch (error) {
       console.error("Google Login Error:", error);
+
       toast.error(
         error.response?.data?.message || "Google login failed"
       );
+    } finally {
+      setLoading(false);
     }
   };
 
   const githubAuth = () => {
-    window.open(
-      `${process.env.REACT_APP_API_URL}/github`,
-      "_self"
-    );
+    window.location.href = `${API_URL}/github`;
   };
 
   const openForgotPass = () => {
-    navigate("/forgotpass");
+    navigate("/ForgotPass");
   };
 
-  function handleOnchange(e) {
+  const handleOnchange = (e) => {
     setUsers({
       ...users,
       [e.target.name]: e.target.value,
     });
-  }
+  };
 
-  function handleUserLogin(e) {
+  const handleUserLogin = (e) => {
     setUserLogin({
       ...userLogin,
       [e.target.name]: e.target.value,
     });
-  }
+  };
 
-  axios.defaults.withCredentials = true;
-
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
     if (!userLogin.email || !userLogin.password) {
-      toast.error("Enter the details");
+      toast.error("Enter your email and password");
       return;
     }
 
-    axios
-      .post(
-        `${process.env.REACT_APP_API_URL}/login`,
+    try {
+      setLoading(true);
+
+      const response = await axios.post(
+        `${API_URL}/login`,
         userLogin,
         { withCredentials: true }
-      )
-      .then((result) => {
-        if (result.data.success) {
-          toast.success("Login successfully");
-          setUserLogin({ email: "", password: "" });
-          navigate("/Home");
-        }
-      })
-      .catch((err) => {
-        toast.error(
-          err.response?.data?.message || "Login failed"
-        );
-      });
+      );
+
+      if (response.data.success) {
+        setUserLogin({
+          email: "",
+          password: "",
+        });
+
+        toast.success("OTP sent to your registered email");
+
+        navigate("/VerifyOTP", {
+          state: {
+            challengeId: response.data.challengeId,
+            provider: "local",
+          },
+        });
+      }
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Login failed"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
 
-    axios
-      .post(
-        `${process.env.REACT_APP_API_URL}/register`,
-        users
-      )
-      .then((result) => {
-        console.log(result);
+    if (!users.userName || !users.email || !users.password) {
+      toast.error("Please fill in all fields");
+      return;
+    }
 
-        if (result.data !== "Already Registerd") {
-          toast.success("Registered Successfully..");
-          setUsers({
-            userName: "",
-            email: "",
-            password: "",
-          });
-          signIn();
-        } else {
-          toast.error(result.data);
-          setUsers({
-            userName: "",
-            email: "",
-            password: "",
-          });
-          signIn();
-        }
-      })
-      .catch((err) => console.log(err));
+    try {
+      setLoading(true);
+
+      const response = await axios.post(
+        `${API_URL}/register`,
+        users
+      );
+
+      if (response.data.success) {
+        toast.success("Registered successfully");
+
+        setUsers({
+          userName: "",
+          email: "",
+          password: "",
+        });
+
+        signIn();
+      }
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Registration failed"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <>
-      {/* Sign Up Section */}
       <div className="form-container sign-up">
-        <form
-          method="POST"
-          action="/"
-          onSubmit={(e) => handleRegister(e)}
-        >
+        <form onSubmit={handleRegister}>
           <h1>Create Account</h1>
 
           <div className="social-icons">
@@ -146,6 +169,7 @@ export default function Mainpage({ toast, signIn, user }) {
               type="button"
               onClick={googleAuth}
               className="icon"
+              disabled={loading}
             >
               <FcGoogle size={22} />
             </button>
@@ -154,6 +178,7 @@ export default function Mainpage({ toast, signIn, user }) {
               type="button"
               onClick={githubAuth}
               className="icon"
+              disabled={loading}
             >
               <FaGithub size={22} />
             </button>
@@ -188,19 +213,14 @@ export default function Mainpage({ toast, signIn, user }) {
             onChange={handleOnchange}
           />
 
-          <button className="bt" type="submit">
-            Sign Up
+          <button className="bt" type="submit" disabled={loading}>
+            {loading ? "Please wait..." : "Sign Up"}
           </button>
         </form>
       </div>
 
-      {/* Sign In Section */}
       <div className="form-container sign-in">
-        <form
-          method="POST"
-          action="/"
-          onSubmit={(e) => handleLogin(e)}
-        >
+        <form onSubmit={handleLogin}>
           <h1>Sign In</h1>
 
           <div className="social-icons">
@@ -208,6 +228,7 @@ export default function Mainpage({ toast, signIn, user }) {
               type="button"
               onClick={googleAuth}
               className="icon"
+              disabled={loading}
             >
               <FcGoogle size={22} />
             </button>
@@ -216,6 +237,7 @@ export default function Mainpage({ toast, signIn, user }) {
               type="button"
               onClick={githubAuth}
               className="icon"
+              disabled={loading}
             >
               <FaGithub size={22} />
             </button>
@@ -240,7 +262,7 @@ export default function Mainpage({ toast, signIn, user }) {
           />
 
           <a
-            href="/forgotpass"
+            href="/ForgotPass"
             onClick={(e) => {
               e.preventDefault();
               openForgotPass();
@@ -249,8 +271,8 @@ export default function Mainpage({ toast, signIn, user }) {
             Forgot your password?
           </a>
 
-          <button className="bt" type="submit">
-            Sign In
+          <button className="bt" type="submit" disabled={loading}>
+            {loading ? "Please wait..." : "Sign In"}
           </button>
         </form>
       </div>

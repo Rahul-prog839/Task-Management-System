@@ -22,37 +22,75 @@ const Navbar = () => {
   const openNotes = () => navigate("/Home/notes");
   const goToDashboard = () => navigate("/Home");
 
-  const logOut = () => {
-    axios.get(`${process.env.REACT_APP_API_URL}/logout`, {
-      withCredentials: true,
-    })
-      .then(() => navigate("/"))
-      .catch((err) => console.log(err));
+  const logOut = async () => {
+    try {
+      await axios.get(`${process.env.REACT_APP_API_URL}/logout`, {
+        withCredentials: true,
+      });
+      navigate("/");
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (
-    <nav className="nav-left" data-aos="fade-right">
-      <button className="todo-theme" type="button">
+    <nav className="nav-left" data-aos="fade-right" aria-label="Main navigation">
+      <button
+        className="todo-theme"
+        type="button"
+        title="Task Manager"
+        aria-label="Task Manager"
+      >
         <img src={icon} alt="Task Manager" />
       </button>
 
-      <button onClick={goToDashboard} className="nav-icon skull" title="Dashboard">
+      <button
+        onClick={goToDashboard}
+        className="nav-icon skull"
+        type="button"
+        title="Dashboard"
+        aria-label="Dashboard"
+      >
         <BiSolidDashboard size={22} />
       </button>
 
-      <button onClick={openTodo} className="nav-icon skull" title="Todos">
+      <button
+        onClick={openTodo}
+        className="nav-icon skull"
+        type="button"
+        title="Todos"
+        aria-label="Todos"
+      >
         <LuListTodo size={20} />
       </button>
 
-      <button onClick={openTask} className="nav-icon skull" title="Tasks">
+      <button
+        onClick={openTask}
+        className="nav-icon skull"
+        type="button"
+        title="Tasks"
+        aria-label="Tasks"
+      >
         <IoCalendarNumber size={20} />
       </button>
 
-      <button onClick={openNotes} className="nav-icon skull" title="Notes">
+      <button
+        onClick={openNotes}
+        className="nav-icon skull"
+        type="button"
+        title="Notes"
+        aria-label="Notes"
+      >
         <FaRegNoteSticky size={20} />
       </button>
 
-      <button onClick={logOut} className="nav-icon skull" title="Logout">
+      <button
+        onClick={logOut}
+        className="nav-icon skull"
+        type="button"
+        title="Logout"
+        aria-label="Logout"
+      >
         <BiLogOut size={22} />
       </button>
     </nav>

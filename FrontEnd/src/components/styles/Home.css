@@ -557,3 +557,136 @@ body[data-theme="dark"] .calendar-div h4 {
   scrollbar-width: auto;
   scrollbar-color: var(--accent) var(--surface-soft);
 }
+
+@media (max-width: 850px) {
+  .main-home-container {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    height: auto !important;
+    min-height: 100vh;
+    overflow: visible !important;
+    padding-bottom: 100px;
+    box-sizing: border-box;
+  }
+
+  .main-home-container>.nav-left {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 12px !important;
+    left: 15px !important;
+    right: 15px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    display: flex !important;
+    flex: none !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    border-radius: 18px !important;
+    z-index: 99999 !important;
+    box-sizing: border-box !important;
+  }
+
+  .main-home-container>.nav-left .todo-theme {
+    display: none !important;
+  }
+
+  .main-home-container>.nav-left .nav-icon {
+    display: flex !important;
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .main-home-container>.nav-left .nav-icon svg {
+    display: block !important;
+    width: 22px !important;
+    height: 22px !important;
+  }
+
+  .main-home-container>.notes-page {
+    order: 0;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 110px !important;
+    box-sizing: border-box;
+  }
+
+  .main-home-container>.main-form,
+  .main-home-container>.task-body {
+    flex: 1 1 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 110px;
+    box-sizing: border-box;
+  }
+
+  .main-home-container>.home-body-conatiner {
+    flex: 1 1 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .main-home-container>.profile {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .main-home-container {
+    padding-bottom: 90px;
+  }
+
+  .main-home-container>.nav-left {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    padding: 0 3px !important;
+  }
+
+  .main-home-container>.nav-left .nav-icon {
+    flex-basis: 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+
+  .main-home-container>.notes-page,
+  .main-home-container>.main-form,
+  .main-home-container>.task-body {
+    padding-bottom: 100px !important;
+  }
+}

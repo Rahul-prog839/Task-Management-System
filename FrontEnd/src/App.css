@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700&display=swap");
 
 :root {
   --nav: #283593;
@@ -16,10 +16,26 @@
   font-family: "Montserrat", sans-serif;
 }
 
+html,
+body,
+#root {
+  min-height: 100%;
+  width: 100%;
+}
 
 body {
-  min-height: 100%;
+  min-height: 100vh;
   background: var(--bg);
+  color: var(--text);
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
 }
 
 .whole {
@@ -58,10 +74,7 @@ body {
   opacity: 0.95;
   font-size: 27px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  animation: none;
 }
-
-
 
 .whole .container {
   background: var(--grey);
@@ -105,7 +118,6 @@ body {
   letter-spacing: 0.5px;
   text-transform: uppercase;
   margin-top: 10px;
-  cursor: pointer;
   transition: 0.2s ease;
 }
 
@@ -132,11 +144,10 @@ body {
 
 .whole form h1 {
   text-transform: uppercase;
-  color: var(--text);
+  color: var(--nav);
   text-align: center;
   font-size: 25px;
   letter-spacing: 0.5px;
-  animation: none;
 }
 
 .whole .container input {
@@ -154,8 +165,6 @@ body {
 .whole .container input:focus {
   border-color: var(--nav);
 }
-
-
 
 .whole .form-container {
   position: absolute;
@@ -204,8 +213,6 @@ body {
   }
 }
 
-
-
 .whole .social-icons {
   margin: 20px 0;
 }
@@ -220,7 +227,7 @@ body {
   margin: 0 3px;
   width: 80px;
   height: 40px;
-  cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .whole .social-icons button:hover {
@@ -228,8 +235,6 @@ body {
   background-color: #ffffff;
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
 }
-
-
 
 .whole .toggle-container {
   position: absolute;
@@ -284,7 +289,6 @@ body {
 
 .whole .toggle-panel h1 {
   font-size: 25px;
-  animation: none;
 }
 
 .whole .toggle-panel p {
@@ -308,7 +312,11 @@ body {
   transform: translateX(200%);
 }
 
-
+.form-container p,
+.form-container span,
+.form-container a {
+  color: var(--text);
+}
 
 .Toastify__toast {
   border-radius: 15px;
@@ -324,115 +332,293 @@ body {
   filter: brightness(200%);
 }
 
+.otp-page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #f4f6fb;
+}
 
+.otp-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.otp-icon {
+  font-size: 42px;
+  margin-bottom: 15px;
+}
+
+.otp-card h1 {
+  font-size: 25px;
+  margin-bottom: 12px;
+}
+
+.otp-card p {
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.otp-provider {
+  display: inline-block;
+  margin-bottom: 20px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #edf2ff;
+  color: #334e9e;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+.otp-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.otp-card form label {
+  text-align: left;
+  font-weight: 600;
+}
+
+.otp-card form input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 20px;
+  letter-spacing: 5px;
+  text-align: center;
+}
+
+.otp-card form button {
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #512da8;
+  color: #ffffff;
+  font-size: 16px;
+}
+
+.otp-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.otp-resend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 22px;
+  font-size: 14px;
+}
+
+.otp-resend button,
+.otp-back {
+  border: none;
+  background: transparent;
+  color: #512da8;
+  font-weight: 600;
+}
+
+.otp-back {
+  margin-top: 22px;
+}
+
+@media (max-width: 900px) {
+  .whole {
+    padding: 25px 15px;
+  }
+
+  .whole .container {
+    width: 700px;
+  }
+
+  .whole .container form {
+    padding: 0 25px;
+  }
+
+  .whole .toggle-panel {
+    padding: 0 20px;
+  }
+
+  .whole .toggle-panel h1 {
+    font-size: 22px;
+  }
+}
 
 @media (max-width: 600px) {
   .whole {
     padding: 20px 12px;
+    background-attachment: scroll;
   }
 
   .whole #body-head {
-    font-size: 21px;
+    font-size: 20px;
     margin-bottom: 20px;
   }
 
   .whole .container {
-    min-height: 550px;
+    width: 100%;
+    max-width: 430px;
+    min-height: 650px;
+    height: 650px;
+    border-radius: 18px;
   }
 
   .whole .container form {
-    padding: 0 18px;
+    padding: 15px 22px;
+  }
+
+  .whole .form-container {
+    width: 100%;
+    height: calc(100% - 100px);
+    top: 0;
+  }
+
+  .whole .sign-in {
+    left: 0;
+    width: 100%;
+    transform: translateX(0);
+  }
+
+  .whole .container.active .sign-in {
+    transform: translateX(-100%);
+  }
+
+  .whole .sign-up {
+    left: 0;
+    width: 100%;
+    transform: translateX(100%);
+  }
+
+  .whole .container.active .sign-up {
+    transform: translateX(0);
+  }
+
+  .whole .toggle-container {
+    display: block;
+    position: absolute;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100px;
+    border-radius: 0 0 18px 18px;
+    transform: none;
+  }
+
+  .whole .container.active .toggle-container {
+    transform: none;
+    border-radius: 0 0 18px 18px;
+  }
+
+  .whole .toggle {
+    width: 200%;
+    height: 100%;
+    left: -100%;
+  }
+
+  .whole .container.active .toggle {
+    transform: translateX(50%);
   }
 
   .whole .toggle-panel {
+    width: 50%;
+    height: 100%;
     padding: 0 12px;
   }
 
-  .whole .toggle-panel h1 {
-    font-size: 18px;
+  .whole .toggle-panel h1,
+  .whole .toggle-panel p {
+    display: none;
   }
 
-  .whole .toggle-panel p {
-    font-size: 11px;
+  .whole .left {
+    transform: translateX(-200%);
+  }
+
+  .whole .container.active .left {
+    transform: translateX(0);
+  }
+
+  .whole .right {
+    right: 0;
+    transform: translateX(0);
+  }
+
+  .whole .container.active .right {
+    transform: translateX(200%);
+  }
+
+  .whole .container .bt {
+    padding: 10px 22px;
+  }
+
+  .whole form h1 {
+    font-size: 22px;
+  }
+
+  .whole .container p {
+    font-size: 13px;
+  }
+
+  .whole .social-icons {
+    margin: 15px 0;
+  }
+
+  .whole .social-icons button {
+    width: 65px;
+    height: 38px;
+  }
+
+  .otp-page {
+    padding: 15px;
+  }
+
+  .otp-card {
+    padding: 28px 20px;
+  }
+
+  .otp-card h1 {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 360px) {
+  .whole .container {
+    min-height: 620px;
+    height: 620px;
+  }
+
+  .whole .container form {
+    padding: 12px 15px;
+  }
+
+  .whole form h1 {
+    font-size: 19px;
+  }
+
+  .whole .container input {
+    padding: 10px;
+    font-size: 12px;
   }
 
   .whole .container .bt {
     padding: 10px 18px;
+    font-size: 11px;
   }
-}
 
-
-.toggle-panel h1,
-.toggle-panel p {
-  color: #ffffff !important;
-}
-
-.form-container h1 {
-  color: #283593 !important;
-}
-
-.form-container p,
-.form-container span,
-.form-container a {
-  color: #252b45;
-}
-
-/* Buttons */
-.container .bt {
-  color: #ffffff;
-}
-
-.container .bt.hidden {
-  color: #ffffff;
-  border-color: #ffffff;
-}
-
-
-
-.toggle-panel h1,
-.toggle-panel p {
-  color: #ffffff !important;
-}
-
-.form-container h1 {
-  color: #283593 !important;
-}
-
-.form-container p,
-.form-container span,
-.form-container a {
-  color: #252b45 !important;
-}
-
-.form-container input {
-  color: #252b45;
-}
-
-.container .bt {
-  color: #ffffff;
-}
-
-
-
-.toggle-panel h1,
-.toggle-panel p {
-  color: #ffffff !important;
-}
-
-.form-container h1 {
-  color: #283593 !important;
-}
-
-.form-container p,
-.form-container span,
-.form-container a {
-  color: #252b45 !important;
-}
-
-.form-container input {
-  color: #252b45 !important;
-}
-
-.container .bt {
-  color: #ffffff !important;
+  .otp-card {
+    padding: 24px 16px;
+  }
 }
