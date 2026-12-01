@@ -1,7 +1,7 @@
 
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 const LoginOTP = require("../Models/LoginOTP");
 
 const OTP_EXPIRY_MINUTES = 5;
@@ -9,17 +9,15 @@ const RESEND_COOLDOWN_SECONDS = 60;
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_RESENDS = 5;
 
-const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-    },
-});
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 const sendOTPEmail = async (email, otp) => {
-    await transporter.sendMail({
-        from: process.env.EMAIL_USER,
+    if (!process.env.RESEND_API_KEY) {
+        throw new Error("Resend API key is not configured");
+    }
+
+    const { data, error } = await resend.emails.send({
+        from: process.env.RESEND_FROM_EMAIL || "Task Management System <onboarding@resend.dev>",
         to: email,
         subject: "Your Task Management System Login OTP",
         text: `Your login verification code is ${otp}.
@@ -28,15 +26,21 @@ This code expires in ${OTP_EXPIRY_MINUTES} minutes.
 
 Do not share this code with anyone.`,
         html: `
-      <div style="font-family: Arial, sans-serif; padding: 20px;">
-        <h2>Task Management System</h2>
-        <p>Your login verification code is:</p>
-        <h1 style="letter-spacing: 8px;">${otp}</h1>
-        <p>This code expires in ${OTP_EXPIRY_MINUTES} minutes.</p>
-        <p>Do not share this code with anyone.</p>
-      </div>
-    `,
+            <div style="font-family: Arial, sans-serif; padding: 20px;">
+                <h2>Task Management System</h2>
+                <p>Your login verification code is:</p>
+                <h1 style="letter-spacing: 8px;">${otp}</h1>
+                <p>This code expires in ${OTP_EXPIRY_MINUTES} minutes.</p>
+                <p>Do not share this code with anyone.</p>
+            </div>
+        `,
     });
+
+    if (error) {
+        throw new Error(error.message || "Resend email delivery failed");
+    }
+
+    return data;
 };
 
 const createAndSendOTP = async (user, provider) => {
@@ -117,9 +121,7 @@ const verifyOTP = async (challengeId, enteredOTP) => {
     const now = new Date();
 
     if (challenge.expiresAt <= now) {
-        await LoginOTP.deleteOne({
-            _id: challenge._id,
-        });
+        await LoginOTP.deleteOne({ _id: challenge._id });
 
         return {
             success: false,
@@ -128,9 +130,7 @@ const verifyOTP = async (challengeId, enteredOTP) => {
     }
 
     if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
-        await LoginOTP.deleteOne({
-            _id: challenge._id,
-        });
+        await LoginOTP.deleteOne({ _id: challenge._id });
 
         return {
             success: false,
@@ -169,9 +169,7 @@ const verifyOTP = async (challengeId, enteredOTP) => {
             MAX_OTP_ATTEMPTS - updatedChallenge.attempts;
 
         if (remainingAttempts <= 0) {
-            await LoginOTP.deleteOne({
-                _id: challenge._id,
-            });
+            await LoginOTP.deleteOne({ _id: challenge._id });
 
             return {
                 success: false,
@@ -226,9 +224,7 @@ const resendOTP = async (challengeId) => {
     const now = new Date();
 
     if (challenge.expiresAt <= now) {
-        await LoginOTP.deleteOne({
-            _id: challenge._id,
-        });
+        await LoginOTP.deleteOne({ _id: challenge._id });
 
         return {
             success: false,
@@ -237,9 +233,7 @@ const resendOTP = async (challengeId) => {
     }
 
     if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
-        await LoginOTP.deleteOne({
-            _id: challenge._id,
-        });
+        await LoginOTP.deleteOne({ _id: challenge._id });
 
         return {
             success: false,
